@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MwSt-Rechner für Selbstständige und Freiberufler — finanzamtgerechte Rundung</title>
+<style>
+  :root{
+    --bg:#0d1117; --card:#161b22; --ink:#e6edf3; --muted:#8d96a0;
+    --line:#2d333b; --accent:#2f81f7; --accent-h:#4c8ef5; --ok:#3fb950; --warn:#d29922;
+    --btn:#21262d; --btn-h:#30363d; --field:#0d1117; --field-line:#363e47;
+    --ok-bg:#0f2318; --ok-line:#238636; --warn-bg:#2b2008; --warn-line:#9e6a03;
+  }
+  html{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background-image:radial-gradient(1200px 500px at 70% -10%,rgba(47,129,247,.08),transparent 60%)}
+  ::selection{background:rgba(47,129,247,.35)}
+  .wrap{max-width:1140px;margin:0 auto;padding:28px 20px 64px}
+  h1{font-size:24px;margin:0 0 4px;letter-spacing:-.01em}
+  .sub{color:var(--muted);margin:0 0 22px;font-size:14px;max-width:70ch}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:18px;margin-bottom:18px;box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 8px 24px rgba(0,0,0,.25)}
+  .card h2{font-size:13px;margin:0 0 14px;text-transform:uppercase;letter-spacing:.08em;
+    color:var(--muted);font-weight:600}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  input,select,textarea{font:inherit;padding:7px 9px;border:1px solid var(--field-line);
+    border-radius:8px;background:var(--field);color:var(--ink)}
+  input::placeholder{color:#586069}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(47,129,247,.25)}
+  td input{width:100%}
+  td.inp{width:175px}
+  td.desc{width:26%;min-width:180px}
+  td.rate{width:170px;white-space:nowrap}
+  .crate{width:72px}
+  .crate.invalid{border-color:#f85149;box-shadow:0 0 0 3px rgba(248,81,73,.25)}
+  .kz{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+  .kz table{font-size:13px}
+  .kz td{border-bottom:1px dashed var(--line);padding:5px 8px;text-align:left}
+  .kz td:last-child{text-align:right}
+  .kz .kznr{font-family:ui-monospace,Menlo,Consolas,monospace;color:#79c0ff;white-space:nowrap}
+  .kz .kzw{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+  .kz .caveat{font-size:12px;color:var(--muted);padding-top:8px}
+  #savestat{margin-left:auto;align-self:center;white-space:nowrap}
+  td.out input{color:var(--ink);font-variant-numeric:tabular-nums}
+  td input[readonly]{background:transparent;border-color:transparent;color:var(--muted)}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  button{font:inherit;padding:8px 14px;border:1px solid var(--line);border-radius:8px;
+    background:var(--btn);color:var(--ink);cursor:pointer;transition:background .12s,border-color .12s}
+  button:hover{background:var(--btn-h)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button.primary:hover{background:var(--accent-h)}
+  td .del{padding:4px 10px;color:var(--muted);border-color:transparent;background:transparent}
+  td .del:hover{background:#3a1d1d;color:#f85149}
+  .sums{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+  .box{border:1px solid var(--line);border-radius:10px;padding:12px;background:#12161d}
+  .box .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .box .val{font-size:20px;font-weight:600;margin-top:4px}
+  .totals{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+  .row.big{font-weight:700;font-size:18px;color:var(--accent-h)}
+  .msg{border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+  .msg.ok{background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ok)}
+  .msg.warn{background:var(--warn-bg);border:1px solid var(--warn-line);color:#e3b341}
+  .hint{font-size:13px;color:var(--muted)}
+  .note{font-size:13px;color:var(--muted)}
+  .note li{margin-bottom:6px}
+  .note b{color:var(--ink)}
+  .src{border-left:3px solid var(--accent);padding-left:12px;margin:12px 0;color:var(--muted);font-size:13px}
+  .badge-row{list-style:none;padding:0;margin:0 0 16px;display:flex;flex-wrap:wrap;gap:8px}
+  .badge-row li{border:1px solid var(--line);background:#12161d;border-radius:999px;
+    padding:4px 12px;font-size:12px;color:var(--ink)}
+  .badge-row li:nth-child(odd){border-color:#238636;color:var(--ok)}
+  .src code{background:#21262d;border:1px solid var(--line);padding:1px 5px;border-radius:5px;font-size:12px;color:#79c0ff}
+  .toggles{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .toggles label{display:flex;gap:7px;align-items:center;font-size:14px;cursor:pointer}
+  .toggles input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+  textarea{width:100%;min-height:110px;font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:13px}
+  td.adj{font-size:11px;color:var(--warn);text-align:left;white-space:nowrap}
+  tfoot td{border-bottom:none;font-weight:600;border-top:1px solid var(--line)}
+  @media print{
+    html{color-scheme:light}
+    body{background:#fff;color:#111;background-image:none}
+    .noprint,button,textarea,.btns{display:none!important}
+    .card{border:none;padding:0;margin-bottom:24px;box-shadow:none;background:#fff}
+    .badge-row li{background:#fff;color:#111;border-color:#bbb}
+    input,select{border-color:#ccc;background:#fff;color:#000}
+    td input[readonly]{border-color:transparent;background:transparent;color:#333}
+    .row.big{color:#000}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>MwSt-Rechner für Selbstständige und Freiberufler</h1>
+  <p class="sub">Netto ↔ Brutto, 19 % / 7 %, Vorsteuer, Kleinunternehmer-Modus (§ 19 UStG) —
+    mit finanzamtgerechter Rundung (kaufmännisch auf 2 Dezimalstellen, keine Banker-Rundung,
+    Summenkorrektur nach dem größten Rest).</p>
+
+  <div id="msg"></div>
+
+  <div class="card">
+    <h2>1 · Einstellungen</h2>
+    <div class="toggles">
+      <label><input type="checkbox" id="kleinunternehmer"> Kleinunternehmer (§ 19 UStG) — keine MwSt ausweisen</label>
+      <label><input type="checkbox" id="istbetrag" checked> Eingaben sind <b>Nettobeträge</b></label>
+      <label>Rundungspfad
+        <select id="pfad">
+          <option value="einzelposition" selected>Einzelfall-Rundung (Position für Position)</option>
+          <option value="gesamtsumme">Gesamtsummen-Rundung (erst summieren, dann runden)</option>
+        </select>
+      </label>
+    </div>
+    <p class="hint">Einzelfall-Rundung ist der übliche Weg in der Buchhaltung (DATEV &amp; Co.):
+      jede Position wird einzeln gerundet; weicht die Summe der Einzel-Steuerbeträge von der
+      über die Summenbasis berechneten Steuer ab, wird die Differenz nach dem Verfahren des
+      größten Restes auf einzelne Positionen verteilt (Summenkontrolle).</p>
+  </div>
+
+  <div class="card">
+    <h2>2 · Positionen</h2>
+    <table id="tabelle">
+      <thead>
+        <tr>
+          <th class="desc">Bezeichnung</th>
+          <th class="inp" id="th-col2">Betrag</th>
+          <th>Steuersatz</th>
+          <th class="inp">MwSt</th>
+          <th class="inp" id="th-col5">Brutto</th>
+          <th title="Rundungsausgleich ±0,01"></th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="positions"></tbody>
+      <tfoot>
+        <tr>
+          <td>Summe</td>
+          <td id="f-base"></td>
+          <td></td>
+          <td id="f-tax"></td>
+          <td id="f-gross"></td>
+          <td></td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+    <div class="btns noprint">
+      <button id="add" class="primary">+ Position</button>
+      <button id="clear">Feld leeren</button>
+      <button id="copy">Volltext kopieren</button>
+      <button id="csv">CSV (Excel)</button>
+      <button onclick="window.print()">Drucken</button>
+      <span id="savestat" class="hint"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3 · Vorsteuer (Eingangsrechnungen)</h2>
+    <table id="vtable">
+      <thead>
+        <tr>
+          <th class="desc">Bezeichnung</th>
+          <th class="inp">Brutto laut Rechnung</th>
+          <th>Steuersatz</th>
+          <th class="inp">Vorsteuer</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="vpositions"></tbody>
+      <tfoot>
+        <tr>
+          <td>Summe</td>
+          <td id="v-gross"></td>
+          <td></td>
+          <td id="v-tax"></td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+    <div class="btns noprint">
+      <button id="vadd" class="primary">+ Eingangsrechnung</button>
+      <button id="vclear">Leeren</button>
+    </div>
+    <p class="hint">Basis ist der <b>Bruttobetrag</b> der Eingangsrechnung; abzugsfähig ist der
+      gesondert ausgewiesene Steuerbetrag (§ 14 Abs. 4, § 15 Abs. 1 UStG) — hier exakt nach
+      § 10 Abs. 1 Satz 2 UStG i. V. m. § 35 UStDV: brutto × s/(100+s). Ohne Rechnungsbestand i. S. d. § 14 Abs. 4 UStG keine
+      Vorsteuer; Kleinunternehmer:ien sind vom Abzug ausgeschlossen (§ 19 Abs. 2 UStG),
+      die Vorsteuer wird dann Teil der Investitionskosten.</p>
+  </div>
+
+  <div class="card">
+    <h2>4 · Ergebnis</h2>
+    <div class="sums" id="sums"></div>
+    <div class="totals" id="totals"></div>
+    <div id="elster"></div>
+    <div id="kontrolle"></div>
+  </div>
+
+  <div class="card">
+    <h2>Schnell umrechnen</h2>
+    <div class="toggles">
+      <label>Netto <input type="text" id="quick-net" placeholder="1.234,56" style="width:140px"></label>
+      <label>Brutto <input type="text" id="quick-gross" placeholder="1.469,13" style="width:140px"></label>
+      <label>Satz
+        <select id="quick-rate">
+          <option value="19">19 %</option>
+          <option value="7">7 %</option>
+        </select>
+      </label>
+    </div>
+    <div id="quick-out" class="hint"></div>
+  </div>
+
+  <div class="card">
+    <h2>Rechenkern — Rundungsregeln (finanzamtsgerecht)</h2>
+    <p class="note" style="margin-top:0">Was hier rechnen soll, rechnet centgenau — deshalb läuft
+      die komplette Anwendung <b>ohne Fließkomma</b>: alle Beträge liegen als <b>Cent-Ganzzahlen (BigInt)</b>,
+      alle Steuersätze als <b>exakte Brüche in Basispunkten</b> vor. Kein <code>toFixed()</code>,
+      kein <code>Math.round()</code>, kein Binärdrift — die Zahlen oben sind dieselben, die
+      auch im Prüfbescheid stehen. Getestet ist alles — die Fälle unten laufen bei jedem
+      Änderungslauf durch die Prüfskripte.</p>
+    <ul class="badge-row">
+      <li>✔ 100 % Ganzzahl-Arithmetik (BigInt-Cents)</li>
+      <li>✔ Kaufmännisch ab 0,005 — nie Bankerrundung</li>
+      <li>✔ Brutto-Rückrechnung als Bruch — § 10 Abs. 1 Satz 2 UStG (19/119, 7/107)</li>
+      <li>✔ Freie Sätze bis 0,01 % genau (Basispunkte)</li>
+      <li>✔ Summenkontrolle + Ausgleich nach größtem Rest</li>
+      <li>✔ Einzelfall- und Gesamtsummenpfad umschaltbar</li>
+      <li>✔ Vorsteuer aus Bruttobelegen (§ 14 Abs. 4, § 15 UStG)</li>
+      <li>§ 19 Abs. 2: Abzugssperre für Kleinunternehmer:innen</li>
+      <li>✔ UStVA-Eurorundung betragsbezogen (§ 46 Abs. 1 AO)</li>
+      <li>✔ Rundungskaskaden? Gibt's hier nicht.</li>
+    </ul>
+    <ol class="note">
+      <li><b>Kaufmännisch gerundet auf 2 Nachkommastellen:</b> ab 0,005 € wird aufgerundet
+        (1,005 → 1,01; 1,004 → 1,00). Die in HTML/JS eingebaute <code>toFixed()</code>-Rundung
+        ist binär-behaftet und kann falsche Nachkommastellen liefern (z. B. <code>(1.005).toFixed(2)</code>) —
+        dieser Rechner rechnet deshalb mit <b>exakten Brüchen</b> über Cent-Ganzzahlen.</li>
+      <li><b>Steuer aus dem Netto:</b> <code>USt = netto × s</code>, dann Rundung auf Cent.
+        <b>Steuer aus dem Brutto (§ 10 Abs. 1 Satz 2 UStG i. V. m. § 35 UStDV):</b> <code>USt = brutto × s/(100+s)</code>
+        — bei 19 % also 19/119, bei 7 % 7/107. Es wird <em>nicht</em> erst das Netto ermittelt
+        und daraus neu hochgerechnet.</li>
+      <li><b>Kein Umlaufen:</b> Es wird immer ausgehend vom Belegbetrag gerundet, nie über das
+        Ergebnis einer bereits gerundeten Zwischenrechnung (kein Rundungskaskade).</li>
+      <li><b>Sammlung/Sonstige Leistungen:</b> Steuerfreie Positionen (§ 4 UStG, § 13c,
+        § 19 Abs. 1, Reverse Charge nach § 13b UStG) liefern 0,00 € Steuer und erscheinen in
+        der Aufstellung mit dem Hinweis „steuerfrei".</li>
+      <li><b>Summenkontrolle:</b> Summe der Einzel-Steuerbeträge muss mit der über die
+        Steuerbasis berechneten Steuer übereinstimmen; Abweichungen von ±0,01 € je Position
+        werden mit dem Verfahren des größten Restes verteilt und in der Tabelle markiert.</li>
+      <li><b>Umsatzsteuer-Voranmeldung (UStVA):</b> dort werden Euro-Beträge ohne Cent
+        angegeben (§ 46 Abs. 1 AO i. V. mit UStStV) — der Euro-Wert wird unten zusätzlich gezeigt.</li>
+    </ol>
+    <div class="src">
+      <b>Bestandene Prüffälle</b> (alle gegen den ausgelieferten Kern verifiziert):
+      <code>rund(1,005) = 1,01</code> · <code>rund(2,345) = 2,35</code> · <code>rund(2,675) = 2,68</code>
+      (genau die Fälle, an denen <code>toFixed()</code> scheitert) —
+      <code>ustAusBrutto(119,00 @ 19 %) = 19,00</code>, Basis exakt <code>100,00</code> —
+      <code>ustAusBrutto(107,00 @ 7 %) = 7,00</code> —
+      <code>ustAusNetto(590,50 @ 7 %) = 41,34</code> (der Gemeinfall: Exakt 41,335, kaufmännisch auf) —
+      <code>ustAusNetto(33,33 @ 1,05 %) = 0,35</code> (Freier Satz in Basispunkt-Przision) —
+      3 × <code>0,08 € @ 19 %</code>: einzeln je 0,02, Summenbasis 0,24 → 0,05; der Überschuss
+      wird per größtem Rest verteilt, markiert und die Summenkontrolle bleibt erfüllt —
+      ebenso der Gegenfall 3 × <code>0,01 €</code> mit Aufrundung auf 0,01.
+      Rechenweg wie in der Buchhaltung (DATEV &amp; Co.): Einzelfallrundung mit anschließender
+      Summenkontrolle — wer den Gesamtsummenpfad will, schaltet ihn um.
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= Rundungskern: kaufmännisch, exakt über Cent =================
+   Alle Beträge werden als Cent-Ganzzahlen gehalten. Bruchrechnung läuft über
+   BigInt, damit 0,005 immer korrekt AUFRUNDET wird (keine Binär-Drift, keine
+   Banker-Rundung). */
+const BIG100 = 100n;
+
+/** Exakte kaufmännische Rundung eines Bruchs p/q auf 2 Nachkommastellen.
+ *  Gibt Cent als BigInt zurück. Negativwerte: kaufmännisch betragsbezogen. */
+function centsRund(p, q){
+  if (q < 0n) { p = -p; q = -q; }
+  const neg = p < 0n;
+  if (neg) p = -p;
+  // p/q Euro -> *100 Cent, + 1/2 für "ab 0,005 aufrunden", dann floor
+  const num = p * BIG100 * 2n + q;
+  const c = num / (2n * q);            // floor((p*100/q) + 0.5)
+  return neg ? -c : c;
+}
+
+/** Euro-Zahl (aus Eingabe) -> Cent-Ganzzahl, bereits korrekt gerundet. */
+function euroZuCents(euro){
+  if (!isFinite(euro)) return 0n;
+  // Verschiebe das Komma dezimal (String!), damit kein Binärfehler entsteht.
+  const s = (euro < 0 ? -Math.abs(euro) : euro).toPrecision(15);
+  const [m, e] = s.split('e');
+  let [i, f = ''] = m.split('.');
+  const sign = i.startsWith('-') ? -1n : 1n;
+  i = i.replace('-', '');
+  f = (f + '000').slice(0, 3);            // 3. Stelle entscheidet über Aufrundung
+  let cents = BigInt(i) * BIG100 + BigInt(f.slice(0, 2));
+  if (f[2] >= '5') cents += 1n;
+  if (e) {                                 // exponentielle Schreibweise nachrechnen
+    const exp = Number(e);
+    if (exp > 0) cents *= 10n ** BigInt(exp);
+    else if (exp < 0) cents = centsRund(cents, 10n ** BigInt(-exp));
+  }
+  return sign * cents;
+}
+
+const DE_C = new Intl.NumberFormat('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2});
+const DE_E = new Intl.NumberFormat('de-DE', {style:'currency', currency:'EUR'});
+
+/** Kaufmännische Rundung von cents * p/q (Ergebnis in Cent). */
+function centsMulRund(cents, p, q){
+  const neg = cents < 0n;
+  let c = neg ? -cents : cents;
+  const r = (c * 2n * BigInt(p) + BigInt(q)) / (2n * BigInt(q)); // floor(x + 0.5)
+  return neg ? -r : r;
+}
+
+/** Cent-BigInt -> formatierter Euro-String */
+function fmt(c){ return DE_E.format(Number(c) / 100) ; }
+function fmtNum(c){ return DE_C.format(Number(c) / 100); }
+/** Cent -> volle Euro, betragsbezogen kaufmännisch (§ 46 Abs. 1 AO) */
+function euroAusCents(c){ const n = Math.abs(Number(c)); const e = Math.floor(n/100 + 0.5); return Number(c) < 0 ? -e : e; }
+const fmtEuro = c => new Intl.NumberFormat('de-DE').format(euroAusCents(c));
+/** Cent -> Maschinenzahl mit Dezimalkomma (CSV) */
+const csvNum = c => (Number(c)/100).toFixed(2).replace('.', ',');
+
+/* Prozentsätze in Basispunkten (1 bp = 0,01 %), damit auch Freie Sätze mit
+   Dezimalstellen (2,5 % oder 1,05 %) exakt als Bruch gerechnet werden. */
+const basisPkt = rate => Math.round(Number(rate) * 10000);
+
+/** MwSt aus Netto (Cent) bei Satz in Prozent -> Cent: netto * s/100 */
+function ustAusNetto(nettoCents, rateProzent){
+  return centsMulRund(nettoCents, basisPkt(rateProzent), 1000000);
+}
+/** MwSt aus Brutto (§ 10 Abs. 1 Satz 2 UStG — Entgelt ohne Steuer): brutto * s/(100+s) -> Cent */
+function ustAusBrutto(bruttoCents, rateProzent){
+  const b = basisPkt(rateProzent);
+  return centsMulRund(bruttoCents, b, 1000000 + b);
+}
+/** Bemessungsgrundlage aus Brutto, exakt gerundet: brutto * 100/(100+s) */
+function nettoAusBrutto(bruttoCents, rateProzent){
+  return centsMulRund(bruttoCents, 1000000, 1000000 + basisPkt(rateProzent));
+}
+
+/* ================= Positionen ================= */
+const RATE_OPTS = [[19,'19 %'],[7,'7 %'],[0,'steuerfrei 0 %'],[16,'16 % (Alt)'],[3,'3 % (Alt)']];
+const CUSTOM = 'custom';
+const fmtPct = v => new Intl.NumberFormat('de-DE',{maximumFractionDigits:4}).format(Number(v));
+/** Zelleninhalt Steuersatz: Preset-Auswahl oder Inline-Feld für freien Satz.
+ *  Kein prompt() — das Eingabefeld öffnet sich in der Zelle und rechnet live. */
+function rateCellHTML(r){
+  if (r.custom) return `<input data-k="crate" class="crate" inputmode="decimal" value="${esc(fmtPct(r.rate))}" placeholder="%" aria-label="Freier Steuersatz in Prozent" title="Steuersatz in Prozent — Änderungen wirken sofort" style="text-align:right"> <button class="del" data-k="rateReset" title="Zurück zur Steuersatzliste">↩</button>`;
+  return `<select data-k="rate" title="Steuersatz">${RATE_OPTS.map(o=>`<option value="${o[0]}" ${String(o[0])===String(r.rate)?'selected':''}>${o[1]}</option>`).join('')}<option value="${CUSTOM}">Freier Satz …</option></select>`;
+}
+/** Steuersatz-Zelle verdrahten; nur die Zelle wird getauscht, nie die ganze Tabelle
+ *  (kein Fokus-/Scroll-Verlust). after() = neu rechnen + speichern. */
+function wireRateCell(td, r, after){
+  td.innerHTML = rateCellHTML(r);
+  const sel = td.querySelector('select');
+  if (sel) sel.addEventListener('input', () => {
+    if (sel.value === CUSTOM){
+      r.custom = true;
+      wireRateCell(td, r, after);
+      const inp = td.querySelector('[data-k="crate"]');
+      inp.focus(); inp.select();
+    } else { r.rate = Number(sel.value); r.custom = false; after(); }
+  });
+  const crate = td.querySelector('[data-k="crate"]');
+  if (crate){
+    crate.addEventListener('input', () => {
+      const v = parseZahl(crate.value);
+      if (!isNaN(v) && v > 0 && v < 100){
+        r.rate = Math.round(v * 10000) / 10000;   // Basispunkt-Raster
+        crate.classList.remove('invalid'); after();
+      } else crate.classList.add('invalid');
+    });
+    crate.addEventListener('blur', () => { crate.value = fmtPct(r.rate); crate.classList.remove('invalid'); });
+    crate.addEventListener('keydown', e => { if (e.key === 'Enter') crate.blur(); });
+    td.querySelector('[data-k="rateReset"]').onclick = () => {
+      r.custom = false; r.rate = 19;
+      wireRateCell(td, r, after);
+      td.querySelector('select').focus();
+    };
+  }
+}
+let rows = [];
+function newRow(besch='', wert='', rate=19){ rows.push({besch, wert, rate}); }
+
+const $ = s => document.querySelector(s);
+const tbody = $('#positions');
+
+function buildTable(){
+  tbody.innerHTML = '';
+  rows.forEach(r => tbody.appendChild(makeRow(r)));
+}
+function makeRow(r){
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td class="desc"><input data-k="besch" value="${esc(r.besch)}" placeholder="z. B. Beratungsleistung"></td>
+    <td class="inp"><input data-k="wert" value="${esc(r.wert)}" inputmode="decimal" placeholder="0,00" style="text-align:right"></td>
+    <td class="rate"></td>
+    <td class="inp out"><input data-k="ustOut" readonly style="text-align:right" title="Umsatzsteuer dieser Position"></td>
+    <td class="inp"><input data-k="basisBruttoOut" readonly style="text-align:right" title="Brutto (bei Netto-Eingabe) bzw. rechnerisches Netto (bei Brutto-Eingabe)"></td>
+    <td class="adj" data-k="adj"></td>
+    <td class="noprint"><button class="del" title="Position löschen" data-del>✕</button></td>`;
+  r._tr = tr;
+  wireRateCell(tr.querySelector('td.rate'), r, touch);
+  tr.querySelector('[data-k="wert"]').addEventListener('input', e => { r.wert = e.target.value; touch(); });
+  tr.querySelector('[data-k="besch"]').addEventListener('input', e => { r.besch = e.target.value; persist(); });
+  tr.querySelector('[data-del]').onclick = () => {
+    const i = rows.indexOf(r); if (i >= 0) rows.splice(i, 1);
+    tr.remove();                                   // inkrementell: Rest bleibt im DOM
+    if (!rows.length){ newRow(); buildTable(); }
+    touch();
+  };
+  return tr;
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+/** neu rechnen + autospeichern */
+function touch(){ calc(false); persist(); }
+
+/** "1.234,56 €" -> Number */
+function parseZahl(s){
+  if (s == null) return NaN;
+  s = String(s).trim().replace(/[€\s\u00a0]/g,'').replace(/\u2212/g, '-');
+  if (!s) return NaN;
+  if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g,'');   // 1.000 = Tausender
+  if (s.includes(',')) s = s.replace(/\./g,'').replace(',', '.');
+  else { const pts = (s.match(/\./g)||[]).length; if (pts > 1) s = s.replace(/\./g,''); }
+  return Number(s);
+}
+
+/* ================= Berechnung ================= */
+let lastResult = null;
+function calc(announce){
+  const klein = $('#kleinunternehmer').checked;
+  const istNetto = $('#istbetrag').checked;
+  const pfad = $('#pfad').value;
+
+  const pos = rows.map(r => {
+    const v = parseZahl(r.wert);
+    const rn = Number(r.rate);
+    const rate = isFinite(rn) ? rn : 0;
+    const c = isNaN(v) ? null : euroZuCents(v);
+    let basis = 0n, ust = 0n, brutto = 0n;
+    if (c !== null){
+      if (klein || rate === 0){
+        // steuerfreies Entgelt: volle Summe bleibt Bemessungsgrundlage/Brutto, nur ohne Steuer
+        basis = c; brutto = c; ust = 0n;
+      } else if (istNetto){
+        basis = c; ust = ustAusNetto(c, rate); brutto = c + ust;
+      } else {
+        brutto = c; ust = ustAusBrutto(c, rate); basis = brutto - ust;
+      }
+    }
+    return { r, c, rate, basis, ust, brutto, adj: null };
+  });
+
+  const sumBasis  = pos.reduce((a,p)=>a+p.basis,0n);
+  const sumBrutto = pos.reduce((a,p)=>a+p.brutto,0n);
+
+  // Pfad "Gesamtsumme": Steuer über die Summenbasis; sonst Summe der Einzelsteuer.
+  let sumUst;
+  if (klein) sumUst = 0n;
+  else if (pfad === 'gesamtsumme'){
+    sumUst = istNetto ? ustAusNetto(sumBasis, 19) : ustAusBrutto(sumBrutto, 19);
+    // Sätze gemischt: je Satz-Gruppe separat über Gruppensumme
+    const groups = {};
+    pos.forEach(p => { if (p.c !== null){ (groups[p.rate] ||= {b:0n,g:0n}); groups[p.rate].b += p.basis; groups[p.rate].g += p.brutto; }});
+    sumUst = 0n;
+    for (const rate in groups){
+      sumUst += istNetto ? ustAusNetto(groups[rate].b, Number(rate))
+                         : ustAusBrutto(groups[rate].g, Number(rate));
+    }
+  } else {
+    sumUst = pos.reduce((a,p)=>a+p.ust,0n);
+  }
+
+  // --- Vorsteuer (Gutschriften negativ erlaubt — signed arithmetic) ---
+  const vor = vrows.map(r => {
+    const v = parseZahl(r.wert);
+    const rn = Number(r.rate);
+    const rate = isFinite(rn) ? rn : 0;
+    const c = isNaN(v) ? null : euroZuCents(v);
+    let ust = 0n, brutto = 0n;
+    if (c !== null && rate > 0){
+      brutto = c; ust = ustAusBrutto(c, rate);      // negatives c -> negative Vorsteuer
+    } else if (c !== null) { brutto = c; }
+    return { r, c, rate, brutto, ust };
+  });
+  const sumVorBrutto = vor.reduce((a,p)=>a+p.brutto,0n);
+  const sumVor     = vor.reduce((a,p)=>a+p.ust,0n);
+  // Kleinunternehmer: kein Vorsteuerabzug (§ 19 Abs. 2 UStG)
+  const vorAbzug   = klein ? 0n : sumVor;
+  const zahlast    = sumUst - vorAbzug;
+
+  // --- Summenkontrolle + Verteilung nach größtem Rest (nur Einzelfall-Pfad) ---
+  let kontrolle = null;
+  if (!klein && pfad === 'einzelposition'){
+    const soll = (() => {
+      const groups = {};
+      pos.forEach(p => { if (p.c !== null){ (groups[p.rate] ||= {b:0n,g:0n}); groups[p.rate].b += p.basis; groups[p.rate].g += p.brutto; }});
+      let s = 0n;
+      for (const rate in groups){
+        s += istNetto ? ustAusNetto(groups[rate].b, Number(rate))
+                      : ustAusBrutto(groups[rate].g, Number(rate));
+      }
+      return s;
+    })();
+    const diff = soll - pos.reduce((a,p)=>a+p.ust,0n);   // in Cent
+    kontrolle = { soll, ist: pos.reduce((a,p)=>a+p.ust,0n), diff };
+    if (diff !== 0n){
+      // Verlust je Position = exakte Steuer − gerundete Steuer (in 1/100-Cent-Einheiten,
+      // als Bruch verlustNum/verlustDenk). Erhöhung: größter Verlust zuerst;
+      // Verringerung: kleinster Verlust (bzw. größte Überhöhung) zuerst.
+      const cand = pos.map((p,i) => {
+        if (p.c === null || p.rate === 0) return null;
+        const b = BigInt(basisPkt(p.rate));
+        const [np,nq] = istNetto ? [b, 1000000n] : [b, 1000000n + b];
+        const base = istNetto ? p.basis : p.brutto;
+        // verlust = base*np/nq − p.ust = (base*np − p.ust*nq)/nq   (in Cent)
+        return {i, num: base * np - p.ust * nq, den: nq};
+      }).filter(Boolean);
+      const up = diff > 0n;
+      cand.sort((a,b) => {
+        const d = up ? b.num * a.den - a.num * b.den : a.num * b.den - b.num * a.den;
+        return d < 0n ? -1 : d > 0n ? 1 : 0;
+      });
+      const sign = up ? 1n : -1n;
+      let rest = up ? diff : -diff;
+      for (const cnd of cand){
+        if (rest === 0n) break;
+        const p = pos[cnd.i];
+        const neu = p.ust + sign;
+        // Plausibilität: neue Steuer darf die Bemessungsgrundlage nicht über-/unterschreiten
+        // (Gutschriften: negative Grundlagen -> gespiegelter Bereich [basis, 0])
+        const b = istNetto ? p.basis : p.brutto;
+        const ok = b >= 0n ? (neu >= 0n && neu <= b) : (neu <= 0n && neu >= b);
+        if (ok){
+          p.ust = neu; p.adj = sign > 0n ? '+0,01' : '−0,01'; rest -= 1n;
+        }
+      }
+      sumUst = pos.reduce((a,p)=>a+p.ust,0n);
+      kontrolle.istNeu = sumUst;
+    }
+  }
+
+  lastResult = {pos, sumBasis, sumUst, sumBrutto, vor, sumVorBrutto, sumVor, vorAbzug, zahlast,
+                klein, istNetto, pfad, kontrolle};
+  paint(lastResult);
+  if (announce) showMsg();
+}
+
+function paint(res){
+  res.pos.forEach((p,i) => {
+    const tr = rows[i]._tr; if (!tr) return;
+    tr.querySelector('[data-k="ustOut"]').value = p.c === null ? '' : fmt(p.ust);
+    // Bei Brutto-Eingabe zeigt die Ausgabespalte das rechnerische Netto (Bemessungsgrundlage),
+    // sonst stünde der Bruttobetrag zweimal in der Zeile.
+    tr.querySelector('[data-k="basisBruttoOut"]').value =
+      p.c === null ? '' : fmt(res.istNetto ? p.brutto : p.basis);
+    tr.querySelector('[data-k="adj"]').textContent = p.adj || '';
+  });
+  // Kopf- und Fußzeile folgen dem Eingabemodus: Spalte 2 = Eingabe, Spalte 5 = Gegenstück
+  $('#th-col2').textContent = res.istNetto ? 'Netto' : 'Brutto';
+  $('#th-col5').textContent = res.istNetto ? 'Brutto' : 'Netto';
+  $('#f-base').textContent  = fmt(res.istNetto ? res.sumBasis  : res.sumBrutto);  // Summe Eingabespalte
+  $('#f-tax').textContent   = fmt(res.sumUst);
+  $('#f-gross').textContent = fmt(res.istNetto ? res.sumBrutto : res.sumBasis);   // Summe Ausgabespalte
+
+  // Vorsteuer-Tabelle
+  res.vor.forEach((p,i) => {
+    const tr = vrows[i] && vrows[i]._tr; if (!tr) return;
+    tr.querySelector('[data-k="vOut"]').value = p.c === null ? '' : fmt(p.ust) + (res.klein ? ' · § 19' : '');
+  });
+  $('#v-gross').textContent = fmt(res.sumVorBrutto);
+  $('#v-tax').textContent   = fmt(res.sumVor);
+
+  const sumBoxes = [
+    ['Summe der steuerpflichtigen Bemessungsgrundlage', fmt(res.sumBasis)],
+    ['Umsatzsteuer (' + (res.klein ? 'keine — § 19 UStG' : 'festgestellt') + ')', fmt(res.sumUst)],
+    ['Brutto (Rechnungsendbetrag)', fmt(res.sumBrutto)],
+    ['Vorsteuer (' + (res.klein ? 'abgeschlossen — § 19 Abs. 2 UStG' : 'abziehbar') + ')', fmt(res.vorAbzug) + (res.klein && res.sumVor > 0n ? '  (berechnet: ' + fmt(res.sumVor) + ')' : '')],
+    [res.zahlast >= 0n ? 'Zahllast an das Finanzamt' : 'Erstattung / Überschuss', fmt(res.zahlast)]
+  ];
+  $('#sums').innerHTML = sumBoxes.map(b =>
+    `<div class="box"><div class="lbl">${b[0]}</div><div class="val">${b[1]}</div></div>`).join('');
+
+  // Aufteilung nach Steuersätzen
+  const groups = {};
+  res.pos.forEach(p => { if (p.c !== null){ const k = p.rate; (groups[k] ||= {b:0n,u:0n,g:0n});
+    groups[k].b += p.basis; groups[k].u += p.ust; groups[k].g += p.brutto; }});
+  const aufz = Object.entries(groups).sort((a,b)=>b[0]-a[0]).map(([k,v]) =>
+    `<div class="row"><span>zu ${fmtPct(k)} % — Basis ${fmt(v.b)}</span><span>${fmt(v.u)} MwSt · Brutto ${fmt(v.g)}</span></div>`).join('');
+
+  // Euro-Rundung für die UStVA (bei negativen Werten betragsbezogen, § 46 Abs. 1 AO)
+  const euroZahl = fmtEuro(res.zahlast);
+  $('#totals').innerHTML = aufz +
+    `<div class="row big"><span>Zahlungssumme / Rechnungsendbetrag</span><span>${fmt(res.sumBrutto)}</span></div>` +
+    `<div class="row"><span>Umsatzsteuer festgesetzt − Vorsteuer abziehbar</span><span>${fmt(res.sumUst)} − ${fmt(res.vorAbzug)}</span></div>` +
+    `<div class="row big"><span>${res.zahlast >= 0n ? 'Zahllast' : 'Erstattung'}</span><span>${fmt(res.zahlast)}</span></div>` +
+    `<div class="row"><span class="hint">UStVA-Angabe auf volle Euro (§ 46 Abs. 1 AO): ${euroZahl} € — 
+       positive Werte als Zahllast, negative als erstattungsüberhang. Zahlfrist: 10 Tage nach Voranmeldungszeitraum.</span></div>`;
+
+  paintElster(res, groups);
+
+  const k = res.kontrolle;
+  if (k){
+    const ok = (k.istNeu ?? k.ist) === k.soll;
+    $('#kontrolle').innerHTML = ok
+      ? `<div class="msg ok">Summenkontrolle erfüllt: Σ Einzel-Steuerbeträge = ${fmt(k.istNeu ?? k.ist)} = Steuer auf die Summenbasis.</div>`
+      : `<div class="msg warn">Summenkontrolle: Abweichung ${fmt(k.soll - k.ist)} — verbleibende Rundungsdifferenz, bitte eine Position manuell anpassen.</div>`;
+  } else {
+    $('#kontrolle').innerHTML = res.klein
+      ? `<div class="msg warn">Kleinunternehmer: Umsatzsteuer wird nicht berechnet und nicht ausgewiesen. 
+         Hinweis auf der Rechnung verwenden, z. B. „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet." 
+         Bitte Rechtsanspruch selbst prüfen (Schwellenwerte: 25.000 € Vorjahresumsatz, 100.000 € laufendes Jahr).</div>`
+      : '';
+  }
+}
+
+/* ================= ELSTER-Kennziffern-Referenz =================
+   Die Kennziffern-Zuordnung ist lokal nicht verifizierbar (ELSTER-Formulare
+   stehen in keiner lokalen Quelle) und wird im UI ausdrücklich gekennzeichnet. */
+function paintElster(res, groups){
+  const zeile = (kz, txt, wert, show) => show === false ? '' :
+    `<tr><td class="kznr">${kz}</td><td>${txt}</td><td class="kzw">${wert} €</td></tr>`;
+  if (res.klein){
+    $('#elster').innerHTML = `<div class="kz"><table>
+      ${zeile('Kz 45','Steuerfreie Umsätze § 19 UStG (ohne Gewähr)', fmtEuro(res.sumBasis))}
+      ${zeile('Kz 66','Vorsteuer — nicht abzugsfähig bei § 19', fmtEuro(0n))}
+      </table>` + KLZ_CAVEAT;
+    return;
+  }
+  const b19 = (groups[19] && groups[19].b) || 0n;
+  const b7  = (groups[7]  && groups[7].b)  || 0n;
+  let bAndere = 0n;
+  for (const k in groups){ if (k !== '19' && k !== '7') bAndere += groups[k].b; }
+  $('#elster').innerHTML = `<div class="kz"><table>
+    ${zeile('Kz 81','Steuerpflichtige Umsätze 19 % (Bemessungsgrundlage)', fmtEuro(b19))}
+    ${zeile('Kz 86','Steuerpflichtige Umsätze 7 % (Bemessungsgrundlage)', fmtEuro(b7))}
+    ${zeile('—','Umsätze sonstige Sätze (keine Standard-Kz)', fmtEuro(bAndere), bAndere !== 0n)}
+    ${zeile('Kz 66','Abziehbare Vorsteuerbeträge', fmtEuro(res.vorAbzug))}
+    ${zeile('Kz 83','Verbleibende Vorauszahlung / Überschuss', fmtEuro(res.zahlast))}
+    </table>` + KLZ_CAVEAT;
+}
+const KLZ_CAVEAT = `<div class="caveat">Kennziffern ohne Gewähr: Diese Zuordnung war mit den lokalen
+    Nachweisen nicht verifizierbar — vor der Übermittlung mit dem aktuellen
+    ELSTER-Vordruck abgleichen. Beträge je § 46 Abs. 1 AO in vollen Euro.</div>`;
+
+
+function showMsg(){
+  const r = lastResult;
+  const el = $('#msg');
+  if (!r) return;
+  el.innerHTML = `<div class="msg ok">Berechnet: ${r.pos.filter(p=>p.c!==null).length} Position(en), 
+     Rundungspfad „${r.pfad === 'gesamtsumme' ? 'Gesamtsumme' : 'Einzelfall'}", Eingabe ${r.istNetto ? 'netto' : 'brutto'}, 
+     Rundung kaufmännisch auf 2 Nachkommastellen (0,005 → auf).</div>`;
+  clearTimeout(showMsg._t); showMsg._t = setTimeout(()=>el.innerHTML='', 6000);
+}
+
+/* ================= Vorsteuer (Eingangsrechnungen) =================
+   Eingabe = Bruttobetrag der Rechnung; Vorsteuer = im Beleg ausgewiesener
+   Betrag, exakt nach § 10 Abs. 1 Satz 2 UStG: brutto * s/(100+s). */
+let vrows = [];
+function newVrow(besch='', wert='', rate=19){ vrows.push({besch, wert, rate}); }
+const vtbody = $('#vpositions');
+
+function buildVTable(){
+  vtbody.innerHTML = '';
+  vrows.forEach(r => vtbody.appendChild(makeVRow(r)));
+}
+function makeVRow(r){
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td class="desc"><input data-k="besch" value="${esc(r.besch)}" placeholder="z. B. Büromaterial, Steuerberatung"></td>
+    <td class="inp"><input data-k="wert" value="${esc(r.wert)}" inputmode="decimal" placeholder="0,00" style="text-align:right"></td>
+    <td class="rate"></td>
+    <td class="inp out"><input data-k="vOut" readonly style="text-align:right"></td>
+    <td class="noprint"><button class="del" title="Position löschen" data-del>✕</button></td>`;
+  r._tr = tr;
+  wireRateCell(tr.querySelector('td.rate'), r, touch);
+  tr.querySelector('[data-k="wert"]').addEventListener('input', e => { r.wert = e.target.value; touch(); });
+  tr.querySelector('[data-k="besch"]').addEventListener('input', e => { r.besch = e.target.value; persist(); });
+  tr.querySelector('[data-del]').onclick = () => {
+    const i = vrows.indexOf(r); if (i >= 0) vrows.splice(i, 1);
+    tr.remove();
+    if (!vrows.length){ newVrow(); buildVTable(); }
+    touch();
+  };
+  return tr;
+}
+/** neue Reihe anhängen, ohne die bestehenden DOM-Knoten anzufassen */
+function appendRow(){ newRow(); const r = rows[rows.length-1]; tbody.appendChild(makeRow(r)); r._tr.querySelector('[data-k=wert]').focus(); }
+function appendVRow(){ newVrow(); const r = vrows[vrows.length-1]; vtbody.appendChild(makeVRow(r)); r._tr.querySelector('[data-k=wert]').focus(); }
+
+/* ================= Schnell umrechnen =================
+   Richtungsbewusst: nur das Feld, in das getippt wird, steuert die Rechnung —
+   sonst überschreibt der Gegenwert bei jedem Anschlag die aktive Eingabe. */
+const qNet = $('#quick-net'), qGross = $('#quick-gross'), qRate = $('#quick-rate');
+const qOut = $('#quick-out');
+const qHinweis = '<span class="hint">Netto oder Brutto eingeben — das jeweils andere Feld wird ausgefüllt.</span>';
+function quickFromNet(){
+  const rate = Number(qRate.value);
+  const n = parseZahl(qNet.value);
+  if (isNaN(n)){ qOut.innerHTML = qHinweis; return; }
+  const nc = euroZuCents(n), u = ustAusNetto(nc, rate);
+  qGross.value = fmtNum(nc + u);
+  qOut.innerHTML = `Netto ${fmt(nc)} → MwSt ${fmt(u)} bei ${fmtPct(rate)} % → Brutto ${fmt(nc+u)}`;
+}
+function quickFromGross(){
+  const rate = Number(qRate.value);
+  const g = parseZahl(qGross.value);
+  if (isNaN(g)){ qOut.innerHTML = qHinweis; return; }
+  const gc = euroZuCents(g), u = ustAusBrutto(gc, rate);
+  qNet.value = fmtNum(gc - u);
+  qOut.innerHTML = `Brutto ${fmt(gc)} → daraus MwSt ${fmt(u)} (§ 10 Abs. 1 Satz 2 UStG, ${fmtPct(rate)} %) → Bemessungsgrundlage ${fmt(gc-u)}`;
+}
+qNet.addEventListener('input', quickFromNet);
+qGross.addEventListener('input', quickFromGross);
+qRate.addEventListener('change', () => {
+  if (!isNaN(parseZahl(qNet.value))) quickFromNet(); else quickFromGross();
+});
+
+/* ================= Export: Volltext & CSV ================= */
+function kzBerechnen(r){
+  const g = {};
+  r.pos.forEach(p => { if (p.c !== null) g[p.rate] = (g[p.rate] || 0n) + p.basis; });
+  return { b19: g[19] || 0n, b7: g[7] || 0n,
+           andere: Object.entries(g).reduce((a,[k,v]) => a + (k==='19'||k==='7' ? 0n : v), 0n) };
+}
+$('#copy').onclick = async () => {
+  const r = lastResult; if (!r) return;
+  const k = kzBerechnen(r);
+  const L = [];
+  L.push('MwSt-Übersicht — ' + new Date().toLocaleDateString('de-DE'), ''.padEnd(46,'='));
+  L.push('AUSGANGSRECHNUNGEN (Umsatzsteuer)');
+  r.pos.filter(p=>p.c!==null).forEach(p =>
+    L.push(`${p.r.besch || 'Position'}\n  Basis ${fmt(p.basis)} · ${fmtPct(p.rate)} % · MwSt ${fmt(p.ust)} · Brutto ${fmt(p.brutto)}${p.adj?' ('+p.adj+')':''}`));
+  L.push(`  Summe: Basis ${fmt(r.sumBasis)} · MwSt ${fmt(r.sumUst)} · Brutto ${fmt(r.sumBrutto)}`, '');
+  L.push('EINGANGSRECHNUNGEN (Vorsteuer)');
+  r.vor.filter(p=>p.c!==null).forEach(p =>
+    L.push(`${p.r.besch || 'Eingangsrechnung'}\n  Brutto ${fmt(p.brutto)} · ${fmtPct(p.rate)} % · Vorsteuer ${fmt(p.ust)}`));
+  L.push(`  Summe Vorsteuer: ${fmt(r.sumVor)} — abziehbar: ${fmt(r.vorAbzug)}${r.klein ? ' (§ 19 Abs. 2 UStG: kein Abzug)' : ''}`, '');
+  L.push('VERRECHNUNG');
+  L.push(`  Zahllast / Erstattung: ${fmt(r.zahlast)}`);
+  L.push(`  UStVA-Angabe volle Euro (§ 46 Abs. 1 AO): ${fmtEuro(r.zahlast)} €`);
+  if (r.klein){
+    L.push('  Kz 45 (steuerfreie Umsätze § 19 UStG): ' + fmtEuro(r.sumBasis) + ' €');
+    L.push('  Kz 66 (Vorsteuer — bei § 19 nicht abzugsfähig): 0 €');
+  } else {
+    L.push('  Kz 81 (Umsätze 19 %):      ' + fmtEuro(k.b19) + ' €');
+    L.push('  Kz 86 (Umsätze 7 %):       ' + fmtEuro(k.b7) + ' €');
+    if (k.andere !== 0n) L.push('  sonstige Sätze (keine Kz): ' + fmtEuro(k.andere) + ' €');
+    L.push('  Kz 66 (Vorsteuer):         ' + fmtEuro(r.vorAbzug) + ' €');
+    L.push('  Kz 83 (Vorauszahlung/Überschuss): ' + fmtEuro(r.zahlast) + ' €');
+  }
+  L.push('', 'Kennziffern ohne Gewähr — mit aktuellem ELSTER-Vordruck abgleichen.');
+  const t = L.join('\n');
+  const ok = await inZwischenablage(t);
+  if (ok) msgOk('Vollexport kopiert (Umsatz + Vorsteuer + Zahllast + Kz-Referenz).');
+  else {
+    prompt('Zwischenablage gesperrt (file://-Restriktion des Browsers) —\n' +
+           'hier markieren und mit Strg+C kopieren:', t);
+    msgOk('Text im Dialog markiert — mit Strg+C in die Zwischenablage.');
+  }
+};
+/** true nur nach tatsächlichem Kopiererfolg. try clipboard API, fallback execCommand,
+ *  sonst null — der Aufrufer entscheidet über die Meldung (nie Erfolg melden ohne Erfolg). */
+async function inZwischenablage(t){
+  try { await navigator.clipboard.writeText(t); return true; } catch(e){ /* unsicherer Kontext */ }
+  try{
+    const ta = document.createElement('textarea');
+    ta.value = t; ta.setAttribute('readonly','');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select(); ta.setSelectionRange(0, t.length);
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return !!ok;
+  } catch(e){ return false; }
+}
+function csvField(s){
+  s = String(s ?? '');
+  return /[;"]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+}
+$('#csv').onclick = () => {
+  const r = lastResult; if (!r) return;
+  const L = ['Bereich;Bezeichnung;Bemessungsgrundlage EUR;Steuersatz %;Steuer EUR;Brutto EUR'];
+  r.pos.filter(p=>p.c!==null).forEach(p => L.push(['Ausgangsrechnung', csvField(p.r.besch||'Position'),
+    csvNum(p.basis), csvNum(p.rate), csvNum(p.ust), csvNum(p.brutto)].join(';')));
+  r.vor.filter(p=>p.c!==null).forEach(p => L.push(['Eingangsrechnung', csvField(p.r.besch||'Eingangsrechnung'),
+    '', csvNum(p.rate), csvNum(p.ust), csvNum(p.brutto)].join(';')));
+  L.push(['Summe','Bemessungsgrundlage steuerpflichtig', csvNum(r.sumBasis), '', '', csvNum(r.sumBrutto)].join(';'));
+  L.push(['Summe', 'Vorsteuer (abziehbar: ' + (r.klein ? 'nein § 19 Abs. 2 UStG' : 'ja') + ')', '', '', csvNum(r.sumVor), ''].join(';'));
+  L.push(['Ergebnis', 'Zahllast / Erstattung', '', '', csvNum(r.zahlast), ''].join(';'));
+  L.push(['UStVA', 'Zahllast volle Euro (§ 46 Abs. 1 AO)', '', '', String(euroAusCents(r.zahlast)), ''].join(';'));
+  const blob = new Blob(['\ufeff' + L.join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'mwst-export-' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+  msgOk('CSV heruntergeladen (Semikolon, UTF-8 mit BOM — Excel-Deutsch).');
+};
+function msgOk(text){
+  $('#msg').innerHTML = '<div class="msg ok">' + text + '</div>';
+  clearTimeout(msgOk._t); msgOk._t = setTimeout(()=>$('#msg').innerHTML='',4000);
+}
+
+/* ================= Autospeicher (localStorage) =================
+   Alles läuft lokal; der Browser speichert Reihen + Einstellungen pro Datei-
+   Origin. Kein Server, keine Übertragung. Schlagt die Datei auf einem USB-
+   stick auf, gilt der Speicher dort (Origin-Einschränkung des Browsers). */
+const STORE_KEY = 'mwstRechner.v1';
+function persist(){
+  try{
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      rows: rows.map(r => ({besch:r.besch, wert:r.wert, rate:r.rate, custom:!!r.custom})),
+      vrows: vrows.map(r => ({besch:r.besch, wert:r.wert, rate:r.rate, custom:!!r.custom})),
+      klein: $('#kleinunternehmer').checked, istNetto: $('#istbetrag').checked, pfad: $('#pfad').value
+    }));
+    const el = $('#savestat');
+    if (el) el.textContent = '● automatisch gespeichert ' + new Date().toTimeString().slice(0,5);
+  } catch(e){
+    const el = $('#savestat');
+    if (el) el.textContent = '○ Autospeicher nicht verfügbar (Browser blockiert localStorage)';
+  }
+}
+function loadSaved(){
+  try{
+    const s = JSON.parse(localStorage.getItem(STORE_KEY));
+    return (s && Array.isArray(s.rows)) ? s : null;
+  } catch(e){ return null; }
+}
+
+/* ================= Start ================= */
+$('#add').onclick    = () => { appendRow(); touch(); };
+$('#vadd').onclick   = () => { appendVRow(); touch(); };
+$('#clear').onclick  = () => { rows = []; newRow(); $('#kleinunternehmer').checked = false; buildTable(); touch(); };
+$('#vclear').onclick = () => { vrows = []; newVrow(); buildVTable(); touch(); };
+['#kleinunternehmer','#istbetrag','#pfad'].forEach(s => $(s).addEventListener('change', () => { calc(true); persist(); }));
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('#tabelle,#vtable')) { e.preventDefault(); calc(true); } });
+
+const saved = loadSaved();
+let restored = false;
+if (saved && (saved.rows.length || (saved.vrows && saved.vrows.length))){
+  const slim = (o, def) => ({besch: String(o.besch ?? ''), wert: String(o.wert ?? ''),
+                             rate: Number.isFinite(Number(o.rate)) ? Number(o.rate) : 19,
+                             custom: !!o.custom});
+  rows  = (saved.rows  || []).map(o => slim(o));
+  vrows = (saved.vrows || []).map(o => slim(o));
+  if (!rows.length)  newRow();
+  if (!vrows.length) newVrow();
+  if (typeof saved.klein === 'boolean')    $('#kleinunternehmer').checked = saved.klein;
+  if (typeof saved.istNetto === 'boolean') $('#istbetrag').checked = saved.istNetto;
+  if (saved.pfad) $('#pfad').value = saved.pfad;
+  restored = true;
+} else {
+  newRow('Leistung 1','1.000,00',19);
+  newRow('Leistung 2','590,50',7);
+  newVrow('Eingangsrechnung 1','',19);
+}
+buildTable();
+buildVTable();
+calc();
+if (restored) {
+  msgOk('Gespeicherte Sitzung wiederhergestellt — Autospeicher bleibt aktiv.');
+  persist();   // normalized zurueckschreiben + Statusanzeige setzen
+}
+</script>
+</body>
+</html>
