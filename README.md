@@ -9,3 +9,7 @@ commercial rounding (DIN 1333); data autosaves to `localStorage`.
 
 - German operating instructions: [BETRIEBSANLEITUNG.md](BETRIEBSANLEITUNG.md)
 - ⚠️ It is a calculator, **not tax advice**; verify results with your tax advisor.
+
+## License
+
+© DTM-beep. Licensed under the [Creative Commons Attribution-NonCommercial 4.0 International](https://creativecommons.org/licenses/by-nc/4.0/) (CC BY-NC 4.0) license. You may use and share the calculator for free with attribution. Commercial use, including selling it, is not permitted.
